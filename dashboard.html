@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Stock Screener | Real-time Analysis</title>
+    <style>
+        :root {
+            --bg-color: #0d1117;
+            --card-bg: #161b22;
+            --text-primary: #c9d1d9;
+            --text-secondary: #8b949e;
+            --accent: #58a6ff;
+            --success: #238636;
+            --error: #da3633;
+            --border: #30363d;
+            --font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            font-family: var(--font-family);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            background: var(--card-bg);
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            flex-wrap: wrap;
+        }
+
+        input[type="text"] {
+            background: #0d1117;
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 8px 12px;
+            border-radius: 4px;
+            width: 300px;
+            font-family: monospace;
+        }
+
+        button {
+            background: var(--success);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: opacity 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        button.secondary {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+        }
+
+        button.secondary:hover {
+            background: #21262d;
+        }
+
+        button.scanning {
+            background: var(--text-secondary);
+            cursor: wait;
+        }
+
+        .refresh-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--card-bg);
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: #21262d;
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: #21262d;
+        }
+
+        .ticker {
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .score-badge {
+            background: #30363d;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 14px;
+            color: white;
+            display: inline-block;
+            min-width: 20px;
+            text-align: center;
+        }
+
+        .score-5 {
+            background: #238636;
+            box-shadow: 0 0 8px rgba(35, 134, 54, 0.4);
+        }
+
+        .score-4 {
+            background: #238636;
+        }
+
+        .score-3 {
+            background: #b0b526;
+            color: black;
+        }
+
+        .score-2 {
+            background: #d29922;
+            color: black;
+        }
+
+        .score-1 {
+            background: #da3633;
+        }
+
+        .score-0 {
+            background: #da3633;
+        }
+
+        .metric-cell {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .metric-val {
+            font-size: 14px;
+        }
+
+        .metric-detail {
+            font-size: 11px;
+            color: var(--text-secondary);
+            font-family: monospace;
+        }
+
+        .status-pass {
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        .status-fail {
+            color: var(--error);
+        }
+
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(13, 17, 23, 0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <header>
+            <div>
+                <h1>Market Screener Pro</h1>
+                <div style="font-size: 12px; color: var(--text-secondary);">Real-time + 1H Technical Analysis</div>
+            </div>
+
+            <div class="controls">
+                <button onclick="loadNifty()" class="secondary">Load NIFTY 100</button>
+                <input type="text" id="tickerInput" placeholder="Enter tickers..." value="">
+                <button onclick="fetchData()" id="scanBtn">Scan Market</button>
+
+                <div class="refresh-toggle">
+                    <input type="checkbox" id="autoRefresh">
+                    <label for="autoRefresh">Auto-refresh (60s)</label>
+                </div>
+            </div>
+        </header>
+
+        <div id="resultsArea">
+            <div style="margin-bottom:10px; font-size:12px; color:var(--text-secondary)">
+                Showing <span id="count">0</span> stocks. Processing time: <span id="time">0.00</span>s
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Ticker</th>
+                        <th>Price</th>
+                        <th>Score / 5</th>
+                        <th>Volume vs Avg</th>
+                        <th>EMA 9 vs 21</th>
+                        <th>Price > EMAs</th>
+                        <th>RSI 14</th>
+                        <th>Price vs VWAP</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <!-- Rows will be injected here -->
+                </tbody>
+            </table>
+            <div id="emptyState" style="text-align:center; padding: 40px; color: var(--text-secondary);">
+                Enter tickers and hit Scan to verify conditions.
+            </div>
+        </div>
+    </div>
+
+    <div class="loading-overlay" id="loader">
+        <div class="spinner"></div>
+    </div>
+
+    <script>
+        const API_URL = "";
+        let refreshInterval;
+
+        // NIFTY 100 (Simplified List - Top market cap names)
+        // Combining Nifty 50 and key Next 50 names
+        const NIFTY_100 = [
+            "RELIANCE.NS", "TCS.NS", "HDFCBANK.NS", "ICICIBANK.NS", "INFY.NS", "HINDUNILVR.NS", "ITC.NS", "SBIN.NS", "BHARTIARTL.NS", "LICI.NS",
+            "BAJFINANCE.NS", "KOTAKBANK.NS", "LT.NS", "HCLTECH.NS", "AXISBANK.NS", "ASIANPAINT.NS", "MARUTI.NS", "SUNPHARMA.NS", "TITAN.NS", "ULTRACEMCO.NS",
+            "ADANIENT.NS", "TATAMOTORS.NS", "NTPC.NS", "ONGC.NS", "POWERGRID.NS", "TATASTEEL.NS", "M&M.NS", "JSWSTEEL.NS", "BAJAJFINSV.NS", "HDFCLIFE.NS",
+            "COALINDIA.NS", "SBILIFE.NS", "BRITANNIA.NS", "GRASIM.NS", "TECHM.NS", "ADANIPORTS.NS", "CIPLA.NS", "WIPRO.NS", "INDUSINDBANK.NS", "DRREDDY.NS",
+            "EICHERMOT.NS", "DIVISLAB.NS", "TATACONSUM.NS", "HINDALCO.NS", "BPCL.NS", "APOLLOHOSP.NS", "HEROMOTOCO.NS", "UPL.NS", "HAL.NS", "DLF.NS",
+            "VBL.NS", "SIEMENS.NS", "BEL.NS", "IOC.NS", "AMBUJACEM.NS", "GAIL.NS", "TRENT.NS", "ZOMATO.NS", "PIDILITIND.NS", "INDIGO.NS", "BANKBARODA.NS",
+            "CANBK.NS", "PNB.NS", "VEDL.NS", "ABB.NS", "TVSMOTOR.NS", "HAVELLS.NS", "SRF.NS", "DABUR.NS", "ADANIGREEN.NS", "ADANIPOWER.NS", "ATGL.NS",
+            "JIOFIN.NS", "LTIM.NS", "NAUKRI.NS", "SHREECEM.NS", "CHOLAFIN.NS", "ICICIGI.NS", "GODREJCP.NS", "BERGEPAINT.NS"
+        ].join(",");
+
+        function loadNifty() {
+            document.getElementById('tickerInput').value = NIFTY_100;
+            fetchData();
+        }
+
+        async function fetchData() {
+            const tickers = document.getElementById('tickerInput').value;
+            if (!tickers) return;
+
+            showLoading(true);
+            const btn = document.getElementById('scanBtn');
+            btn.classList.add('scanning');
+            btn.innerText = "Scanning...";
+
+            try {
+                const response = await fetch(`${API_URL}/scan?tickers=${encodeURIComponent(tickers)}`);
+                const result = await response.json();
+                renderTable(result.data);
+                document.getElementById('count').innerText = result.count;
+                document.getElementById('time').innerText = result.processing_time;
+            } catch (error) {
+                console.error(error);
+                alert("Failed to connect to backend server. Make sure screener_server.py is running.");
+            } finally {
+                showLoading(false);
+                btn.classList.remove('scanning');
+                btn.innerText = "Scan Market";
+            }
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById('tableBody');
+            const emptyState = document.getElementById('emptyState');
+            tbody.innerHTML = '';
+
+            if (data.length === 0) {
+                emptyState.style.display = 'block';
+                return;
+            }
+            emptyState.style.display = 'none';
+
+            data.forEach(item => {
+                const m = item.metrics;
+                const row = document.createElement('tr');
+
+                row.innerHTML = `
+                <td><span class="ticker">${item.ticker}</span></td>
+                <td>${item.current_price.toFixed(2)}</td>
+                <td><span class="score-badge score-${item.score}">${item.score}</span></td>
+                
+                <td>
+                    <div class="metric-cell">
+                        <span class="${m.volume.pass ? 'status-pass' : 'status-fail'}">
+                            ${formatNumber(m.volume.value)}
+                        </span>
+                        <span class="metric-detail">Avg: ${formatNumber(m.volume.target)}</span>
+                    </div>
+                </td>
+
+                <td>
+                    <div class="metric-cell">
+                        <span class="${m.ema.pass ? 'status-pass' : 'status-fail'}">
+                            ${m.ema.pass ? 'Bullish' : 'Bearish'}
+                        </span>
+                        <span class="metric-detail">9: ${m.ema.ema9} | 21: ${m.ema.ema21}</span>
+                    </div>
+                </td>
+                
+                <td>
+                    <div class="metric-cell">
+                        <span class="${m.price_ema.pass ? 'status-pass' : 'status-fail'}">
+                            ${m.price_ema.pass ? '> EMAs' : '< EMAs'}
+                        </span>
+                    </div>
+                </td>
+
+                <td>
+                    <div class="metric-cell">
+                        <span class="${m.rsi.pass ? 'status-pass' : 'status-fail'}">
+                            ${m.rsi.value}
+                        </span>
+                        <span class="metric-detail" style="color: ${m.rsi.pass ? 'var(--success)' : ''}">Range [30-65]</span>
+                    </div>
+                </td>
+
+                <td>
+                    <div class="metric-cell">
+                        <span class="${m.vwap.pass ? 'status-pass' : 'status-fail'}">
+                            ${m.vwap.pass ? '> VWAP' : '< VWAP'}
+                        </span>
+                        <span class="metric-detail">VWAP: ${m.vwap.value}</span>
+                    </div>
+                </td>
+            `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function formatNumber(num) {
+            if (!num) return '0';
+            if (num > 1000000) return (num / 1000000).toFixed(1) + 'M';
+            if (num > 1000) return (num / 1000).toFixed(1) + 'K';
+            return num.toFixed(0);
+        }
+
+        function showLoading(show) {
+            document.getElementById('loader').style.display = show ? 'flex' : 'none';
+        }
+
+        // Auto-refresh logic (also scans automatically on load)
+        document.getElementById('autoRefresh').addEventListener('change', function (e) {
+            if (e.target.checked) {
+                refreshInterval = setInterval(fetchData, 60000); // 1 min
+            } else {
+                clearInterval(refreshInterval);
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            // Auto load nifty if empty
+            if (!document.getElementById('tickerInput').value) {
+                document.getElementById('tickerInput').value = NIFTY_100;
+            }
+            fetchData();
+        });
+
+    </script>
+</body>
+
+</html>
