@@ -266,8 +266,7 @@
                     <tr>
                         <th>Ticker</th>
                         <th>Price</th>
-                        <th>Score / 5</th>
-                        <th>Volume vs Avg</th>
+                        <th>Score / 4</th>
                         <th>EMA 9 vs 21</th>
                         <th>Price > EMAs</th>
                         <th>RSI 14</th>
@@ -355,14 +354,7 @@
                 <td>${item.current_price.toFixed(2)}</td>
                 <td><span class="score-badge score-${item.score}">${item.score}</span></td>
                 
-                <td>
-                    <div class="metric-cell">
-                        <span class="${m.volume.pass ? 'status-pass' : 'status-fail'}">
-                            ${formatNumber(m.volume.value)}
-                        </span>
-                        <span class="metric-detail">Avg: ${formatNumber(m.volume.target)}</span>
-                    </div>
-                </td>
+
 
                 <td>
                     <div class="metric-cell">
@@ -424,11 +416,11 @@
         });
 
         window.addEventListener('DOMContentLoaded', () => {
-            // Auto load nifty if empty
-            if (!document.getElementById('tickerInput').value) {
-                document.getElementById('tickerInput').value = NIFTY_100;
-            }
-            fetchData();
+            // Auto load nifty if empty - REMOVED
+            // if (!document.getElementById('tickerInput').value) {
+            //     document.getElementById('tickerInput').value = NIFTY_100;
+            // }
+            // fetchData(); // Auto-scan removed
         });
 
     </script>

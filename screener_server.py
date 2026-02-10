@@ -49,7 +49,7 @@ def fetch_stock_data(ticker_symbol):
         df['EMA_9'] = ta.trend.ema_indicator(df['Close'], window=9)
         df['EMA_21'] = ta.trend.ema_indicator(df['Close'], window=21)
         df['RSI_14'] = ta.momentum.rsi(df['Close'], window=14)
-        df['Avg_Vol_20'] = df['Volume'].rolling(window=20).mean()
+        # Avg_Vol_20 removed
         
         # VWAP Approximation (Session-like or simply rolling 14 for speed/robustness)
         # Using Rolling 14h VWAP for simplicity and stability in this context
@@ -70,9 +70,9 @@ def fetch_stock_data(ticker_symbol):
         current_volume = last_row['Volume'] 
         
         # Metric Logic
-        # 1. Volume > Avg Volume
-        avg_vol = last_row['Avg_Vol_20']
-        cond_volume = current_volume > avg_vol if avg_vol else False
+        # 1. Volume > Avg Volume - REMOVED
+        # avg_vol = last_row['Avg_Vol_20']
+        # cond_volume = current_volume > avg_vol if avg_vol else False
         
         # 2. EMA 9 > EMA 21
         ema_9 = last_row['EMA_9']
@@ -90,8 +90,8 @@ def fetch_stock_data(ticker_symbol):
         vwap_val = last_row['VWAP']
         cond_vwap = current_price > vwap_val if pd.notna(vwap_val) else False
         
-        # Score (Max 5 now)
-        score = sum([cond_volume, cond_ema, cond_rsi, cond_vwap, cond_price_ema])
+        # Score (Max 4 now)
+        score = sum([cond_ema, cond_rsi, cond_vwap, cond_price_ema])
         
         # Helper to convert numpy/pandas types to native python types for JSON serialization
         def native_type(val):
@@ -102,7 +102,7 @@ def fetch_stock_data(ticker_symbol):
             return val
 
         current_volume = native_type(current_volume)
-        avg_vol = native_type(avg_vol)
+        # avg_vol = native_type(avg_vol)
         ema_9 = native_type(ema_9)
         ema_21 = native_type(ema_21)
         rsi = native_type(rsi)
@@ -113,13 +113,13 @@ def fetch_stock_data(ticker_symbol):
             "ticker": ticker_symbol,
             "current_price": round(float(current_price), 2),
             "score": int(score),
-            "max_score": 5, 
+            "max_score": 4, 
             "metrics": {
-                "volume": {
-                    "value": int(current_volume),
-                    "target": round(float(avg_vol),0) if pd.notna(avg_vol) else 0,
-                    "pass": bool(cond_volume)
-                },
+                # "volume": {
+                #     "value": int(current_volume),
+                #     "target": round(float(avg_vol),0) if pd.notna(avg_vol) else 0,
+                #     "pass": bool(cond_volume)
+                # },
                 "ema": {
                     "ema9": round(float(ema_9), 2) if pd.notna(ema_9) else 0,
                     "ema21": round(float(ema_21), 2) if pd.notna(ema_21) else 0,
